@@ -1,0 +1,107 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: products
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, max 100 chars)
+    //   - category: string (required, max 50 chars)
+    //   - current_stock: number (required, >= 0)
+    //   - reorder_level: number (required, >= 0)
+    //   - unit_price: number (required, >= 0)
+    //   - userId: string (required, must match auth.uid)
+    //   - createdAt: string (required, ISO 8601 format)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function uidUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isPositive(field) {
+      return request.resource.data[field] is number && request.resource.data[field] >= 0;
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidProduct() {
+      return hasOnlyAllowedFields(['name', 'category', 'current_stock', 'reorder_level', 'unit_price', 'userId', 'createdAt', 'sales', 'lastRestockedAt', 'lastEmptyAt']) &&
+             hasRequiredFields(['name', 'category', 'current_stock', 'reorder_level', 'unit_price', 'userId', 'createdAt', 'sales']) &&
+             validStringLength('name', 1, 100) &&
+             validStringLength('category', 1, 50) &&
+             isPositive('current_stock') &&
+             isPositive('reorder_level') &&
+             isPositive('unit_price') &&
+             isPositive('sales') &&
+             isValidDateString(request.resource.data.createdAt) &&
+             (!('lastRestockedAt' in request.resource.data) || isValidDateString(request.resource.data.lastRestockedAt)) &&
+             (!('lastEmptyAt' in request.resource.data) || request.resource.data.lastEmptyAt == null || isValidDateString(request.resource.data.lastEmptyAt));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /products/{productId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && 
+                    isValidProduct() && 
+                    uidUnchanged();
+      allow update: if isDocOwner() && 
+                    isValidProduct() && 
+                    uidNotModified() &&
+                    areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isDocOwner();
+    }
+  }
+}

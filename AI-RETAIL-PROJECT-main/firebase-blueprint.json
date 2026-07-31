@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A retail product in the inventory",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the product"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the product"
+        },
+        "current_stock": {
+          "type": "number",
+          "description": "Current stock level"
+        },
+        "reorder_level": {
+          "type": "number",
+          "description": "Stock level at which to reorder"
+        },
+        "unit_price": {
+          "type": "number",
+          "description": "Price per unit"
+        },
+        "userId": {
+          "type": "string",
+          "description": "ID of the user who owns this product"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp"
+        },
+        "sales": {
+          "type": "number",
+          "description": "Total sales of the product"
+        },
+        "lastRestockedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the product was last restocked"
+        },
+        "lastEmptyAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the product stock last reached zero"
+        }
+      },
+      "required": ["name", "category", "current_stock", "reorder_level", "unit_price", "userId", "createdAt", "sales"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": {
+        "$ref": "#/entities/Product"
+      },
+      "description": "Stores all products"
+    }
+  }
+}

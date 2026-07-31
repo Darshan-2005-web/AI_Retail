@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+scikit-learn
+pandas
+numpy
+pydantic
+python-jose
+passlib
+bcrypt
+python-multipart

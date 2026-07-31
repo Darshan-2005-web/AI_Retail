@@ -1,0 +1,5 @@
+{
+  "name": "RetailAI Inventory Predictor",
+  "description": "AI-Powered Retail Inventory Prediction System with React, Tailwind, GSAP, and Firebase.",
+  "requestFramePermissions": []
+}
